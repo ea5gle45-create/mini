@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 프롬프트 실습</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f7f6f2; --surface: #fff; --surface2: #f0efe9;
+  --border: rgba(0,0,0,0.1); --border2: rgba(0,0,0,0.2);
+  --text: #1a1a18; --text2: #5a5a56; --text3: #9a9a94;
+  --purple: #534AB7; --purple-light: #EEEDFE; --purple-dark: #3C3489;
+  --green: #0F6E56; --green-light: #E1F5EE;
+  --amber: #BA7517; --amber-light: #FAEEDA;
+  --blue: #185FA5; --blue-light: #E6F1FB;
+  --coral: #993C1D; --coral-light: #FAECE7;
+  --red: #A32D2D; --red-light: #FCEBEB;
+  --radius: 10px; --radius-sm: 6px;
+}
+body { font-family: 'Apple SD Gothic Neo','Noto Sans KR',sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
+.app { max-width: 860px; margin: 0 auto; }
+
+/* 공통 */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem; }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+.tag-purple { background: var(--purple-light); color: var(--purple-dark); }
+.tag-green { background: var(--green-light); color: var(--green); }
+.tag-amber { background: var(--amber-light); color: var(--amber); }
+.tag-blue { background: var(--blue-light); color: var(--blue); }
+.tag-coral { background: var(--coral-light); color: var(--coral); }
+.tag-gray { background: var(--surface2); color: var(--text2); }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; text-decoration: none; font-family: inherit; }
+.btn:hover { background: var(--surface2); }
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--purple); color: #fff; border-color: var(--purple); }
+.btn-primary:hover { background: var(--purple-dark); }
+.btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+.btn-green:hover { background: #085041; }
+.btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+.btn-sm { padding: 7px 14px; font-size: 13px; }
+.btn-lg { padding: 14px 32px; font-size: 16px; font-weight: 600; }
+.btn-icon { padding: 8px 10px; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+textarea, input[type=text], input[type=email] { width: 100%; padding: 12px; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 14px; font-family: inherit; color: var(--text); background: var(--surface); resize: vertical; line-height: 1.6; transition: border-color 0.15s; }
+textarea:focus, input:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(83,74,183,0.1); }
+.stage { display: none; }
+.stage.active { display: block; }
+.section-label { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 8px; }
+.btn-row { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.quiz-progress { display: flex; gap: 6px; margin-bottom: 1.2rem; }
+.quiz-dot { flex: 1; height: 6px; border-radius: 3px; background: var(--border); transition: background 0.3s; }
+.quiz-dot.done { background: var(--green); }
+.quiz-dot.current { background: var(--purple); }
+
+/* 표지 */
+.cover { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 3rem 1rem; }
+.cover-emoji { font-size: 64px; margin-bottom: 1.5rem; }
+.cover-title { font-size: 32px; font-weight: 700; color: var(--text); margin-bottom: 8px; line-height: 1.3; }
+.cover-subtitle { font-size: 16px; color: var(--text2); margin-bottom: 2rem; line-height: 1.7; }
+.cover-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 2.5rem; }
+.cover-chip { font-size: 13px; padding: 6px 14px; border-radius: 999px; background: var(--purple-light); color: var(--purple-dark); font-weight: 600; }
+.name-input-wrap { width: 100%; max-width: 320px; margin-bottom: 1.5rem; }
+.name-input-wrap label { display: block; font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 6px; text-align: left; }
+
+/* 인트로 페이지 */
+.intro-hero { background: linear-gradient(135deg, var(--purple-light) 0%, var(--blue-light) 100%); border-radius: var(--radius); padding: 2rem; margin-bottom: 1rem; text-align: center; }
+.intro-hero-emoji { font-size: 48px; margin-bottom: 12px; }
+.intro-hero-title { font-size: 22px; font-weight: 700; color: var(--purple-dark); margin-bottom: 8px; }
+.intro-hero-desc { font-size: 14px; color: var(--purple-dark); opacity: 0.85; line-height: 1.7; }
+.intro-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+.intro-step { background: var(--surface); border-radius: var(--radius-sm); padding: 14px; text-align: center; border: 1px solid var(--border); }
+.intro-step-num { font-size: 20px; font-weight: 700; color: var(--purple); margin-bottom: 4px; }
+.intro-step-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+.example-box { background: var(--surface2); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px; }
+.example-box-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+.example-bad { border-left: 3px solid #E24B4A; padding-left: 10px; }
+.example-good { border-left: 3px solid var(--green); padding-left: 10px; }
+.example-bad .example-box-label { color: var(--red); }
+.example-good .example-box-label { color: var(--green); }
+.example-text { font-size: 14px; color: var(--text); line-height: 1.7; }
+
+/* 유사도 */
+.similarity-box { background: var(--surface2); border-radius: var(--radius-sm); padding: 1.2rem; text-align: center; margin-bottom: 1rem; }
+.similarity-num { font-size: 52px; font-weight: 700; line-height: 1; margin-bottom: 6px; }
+.similarity-bar-wrap { background: var(--border); border-radius: 999px; height: 12px; margin: 10px 0 8px; overflow: hidden; }
+.similarity-bar { height: 12px; border-radius: 999px; transition: width 1.2s ease; width: 0%; }
+.similarity-comment { font-size: 14px; color: var(--text2); }
+
+/* 육하원칙 그리드 */
+.sixw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem; }
+.sixw-item { border-radius: var(--radius-sm); padding: 10px 12px; border: 1.5px solid var(--border); background: var(--surface); transition: all 0.3s; }
+.sixw-item.pass { border-color: var(--green); background: var(--green-light); }
+.sixw-item.fail { border-color: #E24B4A; background: var(--red-light); }
+.sixw-item .sixw-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+.sixw-item.pass .sixw-label { color: var(--green); }
+.sixw-item.fail .sixw-label { color: var(--red); }
+.sixw-item .sixw-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.sixw-item .sixw-desc { font-size: 11px; color: var(--text3); }
+.sixw-item.pass .sixw-desc { color: #0F6E56; opacity: 0.8; }
+.sixw-item .sixw-icon { font-size: 16px; float: right; margin-top: -2px; }
+
+/* 프롬프트 비교 */
+.prompt-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+.prompt-box { border-radius: var(--radius-sm); padding: 12px; font-size: 13px; line-height: 1.7; }
+.prompt-box-mine { background: var(--purple-light); color: var(--purple-dark); }
+.prompt-box-answer { background: var(--green-light); color: var(--green); }
+.prompt-box-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+
+/* 3단계 복사 프롬프트 */
+.copy-prompt-box { background: var(--surface2); border-radius: var(--radius-sm); padding: 14px; font-size: 14px; line-height: 1.7; color: var(--text); white-space: pre-wrap; word-break: break-word; margin-bottom: 10px; border: 1.5px dashed var(--purple); }
+.ai-results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ai-col label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--text2); }
+.ai-dot { width: 8px; height: 8px; border-radius: 50%; }
+.ai-col textarea { min-height: 130px; }
+.compare-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.compare-header { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 6px; }
+.compare-header-item { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text2); }
+.compare-cell { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px; font-size: 13px; min-height: 100px; color: var(--text); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.compare-cell.empty { color: var(--text3); font-style: italic; }
+
+/* 마무리 */
+.feedback-card { border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px; }
+.feedback-card-good { background: var(--green-light); border-left: 3px solid var(--green); }
+.feedback-card-improve { background: var(--amber-light); border-left: 3px solid var(--amber); }
+.feedback-card-next { background: var(--blue-light); border-left: 3px solid var(--blue); }
+.feedback-card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.feedback-card-good .feedback-card-title { color: var(--green); }
+.feedback-card-improve .feedback-card-title { color: var(--amber); }
+.feedback-card-next .feedback-card-title { color: var(--blue); }
+.feedback-card-text { font-size: 14px; line-height: 1.7; }
+.score-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+.score-cell { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px; text-align: center; }
+.score-cell-num { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+.score-cell-label { font-size: 12px; color: var(--text3); }
+.radio-list { list-style: none; }
+.radio-list li { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; line-height: 1.5; }
+.radio-list li:last-child { border-bottom: none; }
+.radio-list input { margin-top: 2px; flex-shrink: 0; accent-color: var(--purple); }
+.loading-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text3); padding: 12px 0; }
+.spinner { width: 16px; height: 16px; border: 2px solid var(--border2); border-top-color: var(--purple); border-radius: 50%; animation: spin 0.7s linear infinite; }
+.big-spinner { width: 40px; height: 40px; border: 3px solid var(--border2); border-top-color: var(--purple); border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.copied-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text); color: #fff; padding: 10px 24px; border-radius: 999px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 999; }
+.copied-toast.show { opacity: 1; }
+.sit-desc-box { font-size: 14px; color: var(--text2); line-height: 1.7; background: var(--surface2); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 1rem; }
+
+@media (max-width: 600px) {
+  .intro-steps, .score-row { grid-template-columns: 1fr; }
+  .sixw-grid, .ai-results-grid, .compare-grid, .compare-header, .prompt-compare { grid-template-columns: 1fr; }
+  .cover-title { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ===== 0. 표지 ===== -->
+<div class="stage active" id="stage_cover">
+  <div class="cover">
+    <div class="cover-emoji">🤖</div>
+    <div class="cover-title">AI 프롬프트 실습</div>
+    <div class="cover-subtitle">AI에게 잘 부탁하는 법을 직접 체험해보세요.<br>써보고, 비교하고, 발전시키는 실습입니다.</div>
+    <div class="cover-chips">
+      <span class="cover-chip">파트A · 그림 맞추기</span>
+      <span class="cover-chip">파트B · 육하원칙 채점</span>
+      <span class="cover-chip">AI 3종 비교</span>
+      <span class="cover-chip">개인 피드백</span>
+    </div>
+    <div class="name-input-wrap">
+      <label>이름을 입력해주세요</label>
+      <input type="text" id="userName" placeholder="홍길동">
+    </div>
+    <button class="btn btn-primary btn-lg" onclick="startApp()">시작하기 →</button>
+  </div>
+</div>
+
+<!-- ===== 1. 파트A 인트로 ===== -->
+<div class="stage" id="stage_a_intro">
+  <div class="intro-hero">
+    <div class="intro-hero-emoji">🎨</div>
+    <div class="intro-hero-title">파트 A · 그림 맞추기</div>
+    <div class="intro-hero-desc">AI가 만든 그림을 보고,<br>어떤 프롬프트를 입력했는지 맞춰보세요!</div>
+  </div>
+  <div class="card">
+    <div class="section-label" style="margin-bottom:12px;">이렇게 진행돼요</div>
+    <div class="intro-steps">
+      <div class="intro-step"><div class="intro-step-num">1</div><div class="intro-step-desc">그림을 보고 프롬프트를 자유롭게 써요</div></div>
+      <div class="intro-step"><div class="intro-step-num">2</div><div class="intro-step-desc">검증하기를 누르면 유사도 %가 나와요</div></div>
+      <div class="intro-step"><div class="intro-step-num">3</div><div class="intro-step-desc">정답 프롬프트와 내 것을 비교해요</div></div>
+    </div>
+    <div style="background:var(--amber-light); border-radius:var(--radius-sm); padding:12px; font-size:13px; color:var(--amber); line-height:1.7; margin-bottom:1rem;">
+      <strong style="display:block; margin-bottom:4px;">💡 잘 쓴 프롬프트란?</strong>
+      장소, 인물, 분위기, 색감, 행동 등을 구체적으로 묘사할수록 AI가 원하는 결과를 만들어줘요.
+    </div>
+    <div style="margin-bottom:8px;">
+      <div class="example-box example-bad" style="margin-bottom:8px;">
+        <div class="example-box-label">❌ 이렇게 쓰면 아쉬워요</div>
+        <div class="example-text">아이들 그림</div>
+      </div>
+      <div class="example-box example-good">
+        <div class="example-box-label">✅ 이렇게 쓰면 좋아요</div>
+        <div class="example-text">봄날 공원에서 세 명의 어린이가 꽃밭 사이에서 즐겁게 뛰어노는 밝고 따뜻한 일러스트. 파란 하늘, 초록 잔디, 노란 민들레.</div>
+      </div>
+    </div>
+  </div>
+  <div style="text-align:right;">
+    <button class="btn btn-primary btn-lg" onclick="goToStage('stage_a_quiz')">문제 시작하기 →</button>
+  </div>
+</div>
+
+<!-- ===== 2. 파트A 퀴즈 ===== -->
+<div class="stage" id="stage_a_quiz">
+  <div class="card">
+    <span class="tag tag-purple">파트 A · 그림 맞추기</span>
+    <div style="font-size:18px; font-weight:600; margin-bottom:4px;" id="aQuizTitle"></div>
+    <div style="font-size:13px; color:var(--text3); margin-bottom:14px;" id="aQuizSub"></div>
+    <div class="quiz-progress" id="aProgress"></div>
+
+    <!-- 그림 표시 -->
+    <div style="border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border); margin-bottom:1rem; background:var(--surface2);" id="aQuizPic"></div>
+
+    <div id="aWriteScreen">
+      <div class="section-label">이 그림을 만들기 위해 AI에게 어떻게 요청했을까요?</div>
+      <textarea id="aPrompt" rows="3" placeholder="자유롭게 프롬프트를 써보세요..."></textarea>
+      <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+        <button class="btn btn-sm" style="color:var(--text3); border-color:var(--border);" onclick="skipA()">건너뛰기 →</button>
+        <button class="btn btn-primary btn-lg" onclick="checkAPrompt()">🔍 검증하기</button>
+      </div>
+    </div>
+
+    <div id="aResultScreen" style="display:none;">
+      <div class="similarity-box">
+        <div style="font-size:13px; color:var(--text3); margin-bottom:4px;">정답 프롬프트와의 유사도</div>
+        <div class="similarity-num" id="aSimNum">0%</div>
+        <div class="similarity-bar-wrap"><div class="similarity-bar" id="aSimBar"></div></div>
+        <div class="similarity-comment" id="aSimComment"></div>
+      </div>
+      <div class="section-label" style="margin-bottom:10px;">프롬프트 비교</div>
+      <div class="prompt-compare">
+        <div class="prompt-box prompt-box-mine"><div class="prompt-box-label">내가 쓴 것</div><div id="aMyDisplay"></div></div>
+        <div class="prompt-box prompt-box-answer"><div class="prompt-box-label">정답 프롬프트</div><div id="aAnswerDisplay"></div></div>
+      </div>
+      <div style="background:var(--blue-light); border-radius:var(--radius-sm); padding:12px; font-size:13px; color:var(--blue); line-height:1.7; margin-bottom:1rem;" id="aTipBox"></div>
+      <div style="display:flex; justify-content:space-between;">
+        <button class="btn btn-sm" onclick="retryA()">↩ 다시 써보기</button>
+        <button class="btn btn-primary" id="aNextBtn" onclick="nextA()">다음 그림 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 3. 파트B 인트로 ===== -->
+<div class="stage" id="stage_b_intro">
+  <div class="intro-hero" style="background: linear-gradient(135deg, var(--coral-light) 0%, var(--amber-light) 100%);">
+    <div class="intro-hero-emoji">✍️</div>
+    <div class="intro-hero-title" style="color:var(--coral);">파트 B · 육하원칙 프롬프트 채점</div>
+    <div class="intro-hero-desc" style="color:var(--coral); opacity:0.9;">AI에게 명령할 때는 6가지를 모두 담을수록 좋아요!</div>
+  </div>
+  <div class="card">
+    <div class="section-label" style="margin-bottom:12px;">육하원칙이란?</div>
+    <div style="font-size:13px; color:var(--text2); line-height:1.7; margin-bottom:12px;">아래 6가지 항목을 모두 포함해서 프롬프트를 쓰면 AI가 훨씬 정확하게 답해줘요. 실습에서 채점 기준으로 쓰여요!</div>
+    <div class="sixw-grid" style="margin-bottom:1rem;">
+      <div class="sixw-item" style="border-color:var(--purple); background:var(--purple-light);"><span class="sixw-icon">👤</span><div class="sixw-label" style="color:var(--purple-dark);">누가</div><div class="sixw-name" style="color:var(--purple-dark);">역할</div><div class="sixw-desc" style="color:var(--purple-dark); opacity:0.8;">나는 어린이집 담임 교사야</div></div>
+      <div class="sixw-item" style="border-color:var(--blue); background:var(--blue-light);"><span class="sixw-icon">📅</span><div class="sixw-label" style="color:var(--blue);">언제</div><div class="sixw-name" style="color:var(--blue);">시간/상황</div><div class="sixw-desc" style="color:var(--blue); opacity:0.8;">오늘 바깥 놀이 중에</div></div>
+      <div class="sixw-item" style="border-color:var(--coral); background:var(--coral-light);"><span class="sixw-icon">📍</span><div class="sixw-label" style="color:var(--coral);">어디서</div><div class="sixw-name" style="color:var(--coral);">장소/맥락</div><div class="sixw-desc" style="color:var(--coral); opacity:0.8;">만 4세 반에서</div></div>
+      <div class="sixw-item" style="border-color:var(--green); background:var(--green-light);"><span class="sixw-icon">📄</span><div class="sixw-label" style="color:var(--green);">무엇을</div><div class="sixw-name" style="color:var(--green);">결과물</div><div class="sixw-desc" style="color:var(--green); opacity:0.8;">알림장을 작성해줘</div></div>
+      <div class="sixw-item" style="border-color:var(--amber); background:var(--amber-light);"><span class="sixw-icon">✏️</span><div class="sixw-label" style="color:var(--amber);">어떻게</div><div class="sixw-name" style="color:var(--amber);">형식/문체</div><div class="sixw-desc" style="color:var(--amber); opacity:0.8;">따뜻하고 간결하게</div></div>
+      <div class="sixw-item" style="border-color:#7B5EA7; background:#F3EEFF;"><span class="sixw-icon">🎯</span><div class="sixw-label" style="color:#7B5EA7;">왜</div><div class="sixw-name" style="color:#7B5EA7;">목적/대상</div><div class="sixw-desc" style="color:#7B5EA7; opacity:0.8;">학부모를 안심시키려고</div></div>
+    </div>
+    <div style="margin-bottom:8px;">
+      <div class="example-box example-bad" style="margin-bottom:8px;">
+        <div class="example-box-label">❌ 이렇게 쓰면 아쉬워요 (학부모한테 보내는 글이 아니에요!)</div>
+        <div class="example-text">알림장 써줘</div>
+      </div>
+      <div class="example-box example-good">
+        <div class="example-box-label">✅ AI한테 이렇게 요청해요</div>
+        <div class="example-text">나는 어린이집 만 4세 반 담임 교사야. 오늘 바깥 놀이 중 한 아이가 넘어져 찰과상이 생겼고 보건실에서 소독 후 잘 회복했어. 이 상황을 학부모에게 알리는 알림장을 따뜻하고 간결하게 작성해줘.</div>
+      </div>
+    </div>
+  </div>
+  <div style="text-align:right;">
+    <button class="btn btn-primary btn-lg" onclick="goToStage('stage_b_quiz')">문제 시작하기 →</button>
+  </div>
+</div>
+
+<!-- ===== 4. 파트B 퀴즈 ===== -->
+<div class="stage" id="stage_b_quiz">
+  <div class="card">
+    <span class="tag tag-coral">파트 B · 육하원칙 채점</span>
+    <div style="font-size:18px; font-weight:600; margin-bottom:4px;" id="bQuizTitle"></div>
+    <div style="font-size:13px; color:var(--text3); margin-bottom:14px;" id="bQuizSub"></div>
+    <div class="quiz-progress" id="bProgress"></div>
+
+    <div id="bWriteScreen">
+      <div class="sit-desc-box" id="bSitDesc"></div>
+      <div style="background:var(--amber-light); border-radius:var(--radius-sm); padding:10px 12px; font-size:13px; color:var(--amber); line-height:1.6; margin-bottom:1rem;">
+        <strong>💡 힌트:</strong> <span id="bHint"></span>
+      </div>
+      <div class="section-label">AI에게 보낼 프롬프트 작성 <span style="font-weight:400; color:var(--text3);">(학부모에게 쓰는 글이 아니에요!)</span></div>
+      <textarea id="bPrompt" rows="4" placeholder="예: 나는 어린이집 만 4세 반 담임 교사야. 오늘 ... 상황이 있었어. ...을 작성해줘."></textarea>
+      <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+        <button class="btn btn-sm" style="color:var(--text3); border-color:var(--border);" onclick="skipB()">건너뛰기 →</button>
+        <button class="btn btn-primary btn-lg" onclick="checkBPrompt()">📋 채점하기</button>
+      </div>
+    </div>
+
+    <div id="bResultScreen" style="display:none;">
+      <div class="similarity-box">
+        <div style="font-size:13px; color:var(--text3); margin-bottom:4px;">육하원칙 완성도</div>
+        <div class="similarity-num" id="bSimNum">0%</div>
+        <div class="similarity-bar-wrap"><div class="similarity-bar" id="bSimBar"></div></div>
+        <div class="similarity-comment" id="bSimComment"></div>
+      </div>
+      <div class="section-label" style="margin-bottom:10px;">항목별 채점</div>
+      <div class="sixw-grid" id="bSixwGrid"></div>
+      <div id="bMissingBox" style="display:none; background:var(--red-light); border-radius:var(--radius-sm); padding:12px; font-size:13px; color:var(--red); line-height:1.7; margin-bottom:1rem;">
+        <strong style="display:block; margin-bottom:4px;">누락된 항목</strong>
+        <span id="bMissingText"></span>
+      </div>
+      <div class="section-label" style="margin-bottom:10px;">프롬프트 비교</div>
+      <div class="prompt-compare">
+        <div class="prompt-box prompt-box-mine"><div class="prompt-box-label">내가 쓴 것</div><div id="bMyDisplay"></div></div>
+        <div class="prompt-box prompt-box-answer"><div class="prompt-box-label">정답 예시</div><div id="bAnswerDisplay"></div></div>
+      </div>
+      <div style="display:flex; justify-content:space-between;">
+        <button class="btn btn-sm" onclick="retryB()">↩ 다시 써보기</button>
+        <button class="btn btn-primary" id="bNextBtn" onclick="nextB()">다음 상황 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 5. AI 비교 인트로 ===== -->
+<div class="stage" id="stage_c_intro">
+  <div class="intro-hero" style="background: linear-gradient(135deg, var(--blue-light) 0%, var(--green-light) 100%);">
+    <div class="intro-hero-emoji">⚡</div>
+    <div class="intro-hero-title" style="color:var(--blue);">3단계 · AI 3종 비교 실습</div>
+    <div class="intro-hero-desc" style="color:var(--blue); opacity:0.9;">같은 프롬프트를 ChatGPT, Claude, Gemini에<br>각각 넣어서 결과를 비교해봐요!</div>
+  </div>
+  <div class="card">
+    <div class="section-label" style="margin-bottom:12px;">이렇게 진행돼요</div>
+    <div class="intro-steps">
+      <div class="intro-step"><div class="intro-step-num">1</div><div class="intro-step-desc">상황카드를 보고 프롬프트를 작성해요</div></div>
+      <div class="intro-step"><div class="intro-step-num">2</div><div class="intro-step-desc">복사 버튼으로 프롬프트를 복사해요</div></div>
+      <div class="intro-step"><div class="intro-step-num">3</div><div class="intro-step-desc">3개 AI에 붙여넣고 결과를 여기 입력해요</div></div>
+    </div>
+    <div style="background:var(--amber-light); border-radius:var(--radius-sm); padding:12px; font-size:13px; color:var(--amber); line-height:1.7;">
+      <strong style="display:block; margin-bottom:4px;">💡 비교할 때 이런 점을 살펴봐요</strong>
+      답변의 길이, 문체(공식적/친근한), 정확도, 읽기 편한 정도를 비교해보세요. 어떤 AI가 나한테 가장 잘 맞나요?
+    </div>
+  </div>
+  <div style="text-align:right;">
+    <button class="btn btn-primary btn-lg" onclick="goToStage('stage_c_main')">실습 시작하기 →</button>
+  </div>
+</div>
+
+<!-- ===== 6. AI 비교 실습 ===== -->
+<div class="stage" id="stage_c_main">
+  <div class="card">
+    <span class="tag tag-blue">3단계 · AI 3종 비교</span>
+    <div style="font-size:12px; font-weight:600; color:var(--text2); margin-bottom:4px;" id="cCategory"></div>
+    <div style="font-size:18px; font-weight:600; margin-bottom:4px;" id="cTitle"></div>
+    <div class="quiz-progress" id="cProgress"></div>
+    <div class="sit-desc-box" id="cDesc"></div>
+
+    <div class="section-label">내 프롬프트 작성</div>
+    <textarea id="cPrompt" rows="3" placeholder="육하원칙을 생각하며 AI에게 요청하는 프롬프트를 써보세요..." style="margin-bottom:10px;"></textarea>
+
+    <div style="background:var(--surface2); border-radius:var(--radius-sm); padding:12px; margin-bottom:1rem;">
+      <div style="font-size:12px; font-weight:700; color:var(--text2); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.05em;">✅ 순서대로 따라해보세요</div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="width:22px;height:22px;border-radius:50%;background:var(--purple);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">1</span>
+          <span style="font-size:13px;">위에 프롬프트를 작성한 후 <strong>복사 버튼</strong>을 눌러요</span>
+          <button class="btn btn-sm btn-primary" id="cCopyBtn" onclick="copyPrompt()" style="margin-left:auto;">📋 복사</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="width:22px;height:22px;border-radius:50%;background:var(--purple);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">2</span>
+          <span style="font-size:13px;">아래 버튼으로 AI를 <strong>새 탭에서 열어요</strong></span>
+        </div>
+        <div style="display:flex; gap:6px; padding-left:32px; flex-wrap:wrap;">
+          <a href="https://chat.openai.com" target="_blank" class="btn btn-sm"><span style="width:8px;height:8px;border-radius:50%;background:#10a37f;display:inline-block;"></span>ChatGPT</a>
+          <a href="https://claude.ai" target="_blank" class="btn btn-sm"><span style="width:8px;height:8px;border-radius:50%;background:#534AB7;display:inline-block;"></span>Claude</a>
+          <a href="https://gemini.google.com" target="_blank" class="btn btn-sm"><span style="width:8px;height:8px;border-radius:50%;background:#4285F4;display:inline-block;"></span>Gemini</a>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="width:22px;height:22px;border-radius:50%;background:var(--purple);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">3</span>
+          <span style="font-size:13px;">각 AI 입력창에 <strong>붙여넣기(Ctrl+V)</strong> 후 Enter</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="width:22px;height:22px;border-radius:50%;background:var(--purple);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">4</span>
+          <span style="font-size:13px;">나온 결과를 아래 칸에 <strong>붙여넣기</strong> 해요</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label" style="margin-bottom:12px;">AI별 결과 붙여넣기</div>
+    <div class="ai-results-grid">
+      <div class="ai-col"><label><span class="ai-dot" style="background:#10a37f;"></span>ChatGPT</label><textarea id="res_gpt" placeholder="ChatGPT 결과..."></textarea></div>
+      <div class="ai-col"><label><span class="ai-dot" style="background:#534AB7;"></span>Claude</label><textarea id="res_claude" placeholder="Claude 결과..."></textarea></div>
+      <div class="ai-col"><label><span class="ai-dot" style="background:#4285F4;"></span>Gemini</label><textarea id="res_gemini" placeholder="Gemini 결과..."></textarea></div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn btn-icon btn-sm" onclick="prevC()" id="prevCBtn" disabled>←</button>
+      <span style="font-size:13px; color:var(--text3);" id="cCounter">1 / 16</span>
+      <button class="btn btn-icon btn-sm" onclick="nextC()" id="nextCBtn">→</button>
+    </div>
+    <button class="btn btn-primary" onclick="finishC()">비교 완료 → 마무리</button>
+  </div>
+</div>
+
+<!-- ===== 7. 마무리 인트로 ===== -->
+<div class="stage" id="stage_finish_intro">
+  <div class="intro-hero" style="background: linear-gradient(135deg, var(--green-light) 0%, var(--purple-light) 100%);">
+    <div class="intro-hero-emoji">🏆</div>
+    <div class="intro-hero-title" style="color:var(--green);">마무리 · 개인 피드백</div>
+    <div class="intro-hero-desc" style="color:var(--green); opacity:0.9;">오늘 실습한 내용을 바탕으로<br>개인 맞춤 피드백을 받아보세요!</div>
+  </div>
+  <div class="card">
+    <div class="section-label" style="margin-bottom:12px;">마무리 순서</div>
+    <div class="intro-steps">
+      <div class="intro-step"><div class="intro-step-num">1</div><div class="intro-step-desc">오늘 실습 점수 확인</div></div>
+      <div class="intro-step"><div class="intro-step-num">2</div><div class="intro-step-desc">개인 피드백 & 다음 시간 학습 포인트</div></div>
+      <div class="intro-step"><div class="intro-step-num">3</div><div class="intro-step-desc">피드백 이메일로 받기</div></div>
+    </div>
+  </div>
+  <div style="text-align:right;">
+    <button class="btn btn-primary btn-lg" onclick="goToStage('stage_finish')">피드백 받기 →</button>
+  </div>
+</div>
+
+<!-- ===== 8. 마무리 ===== -->
+<div class="stage" id="stage_finish">
+  <div class="card">
+    <span class="tag tag-green">마무리 · 개인 피드백</span>
+    <div style="font-size:20px; font-weight:600; margin-bottom:4px;" id="finishGreeting"></div>
+    <div style="font-size:14px; color:var(--text2); margin-bottom:1.5rem;">오늘 실습 결과를 분석했어요.</div>
+
+    <!-- 점수 요약 -->
+    <div class="score-row" id="scoreRow"></div>
+
+    <!-- AI 피드백 로딩 -->
+    <div id="feedbackLoading" style="text-align:center; padding:1.5rem;">
+      <div class="big-spinner"></div>
+      <div style="font-size:14px; color:var(--text3);">오늘 실습 내용을 분석하고 있어요...</div>
+    </div>
+
+    <!-- AI 피드백 결과 -->
+    <div id="feedbackResult" style="display:none;">
+      <div class="feedback-card feedback-card-good" style="margin-bottom:8px;">
+        <div class="feedback-card-title">✅ 잘한 점</div>
+        <div class="feedback-card-text" id="fbGood"></div>
+      </div>
+      <div class="feedback-card feedback-card-improve" style="margin-bottom:8px;">
+        <div class="feedback-card-title">⚠️ 개선할 점</div>
+        <div class="feedback-card-text" id="fbImprove"></div>
+      </div>
+      <div class="feedback-card feedback-card-next" style="margin-bottom:1rem;">
+        <div class="feedback-card-title">🎯 다음 시간에 이 부분을 주의해서 써보세요</div>
+        <div class="feedback-card-text" id="fbNext"></div>
+      </div>
+
+      <!-- 자기 평가 -->
+      <div class="section-label" style="margin-bottom:10px;">어떤 AI가 나한테 가장 잘 맞았나요?</div>
+      <ul class="radio-list" style="margin-bottom:1rem;">
+        <li><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;width:100%;"><input type="radio" name="bestAI" value="ChatGPT"><div><strong>ChatGPT</strong> — 답변이 자연스럽고 길이가 적당했다</div></label></li>
+        <li><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;width:100%;"><input type="radio" name="bestAI" value="Claude"><div><strong>Claude</strong> — 맥락을 잘 이해하고 섬세하게 답했다</div></label></li>
+        <li><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;width:100%;"><input type="radio" name="bestAI" value="Gemini"><div><strong>Gemini</strong> — 빠르고 검색 연동이 편리했다</div></label></li>
+        <li><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;width:100%;"><input type="radio" name="bestAI" value="비슷했다"><div><strong>다 비슷했다</strong> / 상황마다 다를 것 같다</div></label></li>
+      </ul>
+
+      <div class="section-label">오늘 느낀 점 / 다음에 써볼 것 💬</div>
+      <textarea id="myMemo" rows="3" placeholder="자유롭게 적어보세요..." style="margin-bottom:1rem;"></textarea>
+
+      <div style="background:var(--purple-light); border-radius:var(--radius-sm); padding:1.2rem; margin-bottom:1rem;">
+        <div class="section-label" style="color:var(--purple-dark); margin-bottom:8px;">📧 피드백을 이메일로 받아보세요</div>
+        <div style="font-size:13px; color:var(--purple-dark); margin-bottom:10px; opacity:0.85;">본인 이메일을 입력하면 오늘 실습 결과와 피드백을 받아볼 수 있어요.<br>강사님께 전송하거나 본인이 보관용으로 받아도 좋아요!</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="email" id="teacherEmail" placeholder="이메일 주소 입력 (본인 또는 강사)" style="flex:1; min-width:200px;">
+          <button class="btn btn-primary btn-sm" onclick="sendEmail()">전송하기</button>
+        </div>
+        <div id="emailStatus" style="font-size:13px; margin-top:8px; display:none;"></div>
+      </div>
+
+      <div style="text-align:center; padding:1.5rem 0;">
+        <div style="font-size:36px; margin-bottom:10px;">🎉</div>
+        <div style="font-size:18px; font-weight:600; margin-bottom:6px;" id="finishEndMsg"></div>
+        <div style="font-size:14px; color:var(--text2); line-height:1.7;">오늘 배운 육하원칙과 프롬프트 작성법을 실무에서도 활용해보세요!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div class="copied-toast" id="copiedToast">프롬프트가 복사됐어요! 각 AI에 붙여넣기 해보세요 ✓</div>
+
+<script>
+// ===== 데이터 =====
+const quizzes = [
+  { label:'문제 1 · 봄 소풍', sub:'어떤 그림인지 보고 프롬프트를 써보세요', pic:`<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="200" fill="#87CEEB"/><rect y="140" width="300" height="60" fill="#7CB87C"/><ellipse cx="50" cy="90" rx="38" ry="28" fill="#5CA85C"/><rect x="47" y="116" width="7" height="26" fill="#8B6914"/><ellipse cx="250" cy="80" rx="32" ry="22" fill="#4A944A"/><rect x="247" y="100" width="6" height="42" fill="#8B6914"/><circle cx="105" cy="126" r="8" fill="#FFD700"/><circle cx="130" cy="122" r="8" fill="#FF8C69"/><circle cx="158" cy="126" r="8" fill="#98FB98"/><circle cx="88" cy="136" r="8" fill="#FDBCB4"/><rect x="84" y="144" width="9" height="15" fill="#FF6B6B"/><circle cx="138" cy="132" r="8" fill="#FDBCB4"/><rect x="134" y="140" width="9" height="15" fill="#6B9AFF"/><circle cx="188" cy="136" r="8" fill="#FDBCB4"/><rect x="184" y="144" width="9" height="15" fill="#FFB347"/><circle cx="148" cy="25" r="20" fill="#FFD700"/></svg>`, answer:'봄날 공원에서 나무 아래 꽃밭 사이에 세 명의 어린이가 즐겁게 뛰어노는 밝고 따뜻한 일러스트. 파란 하늘, 초록 잔디, 노란 민들레와 주황 꽃들.', tip:'장소(공원), 계절(봄), 인물 수(세 명), 분위기(밝고 따뜻한), 색감을 넣으면 훨씬 가까워져요!', keywords:['봄','공원','어린이','꽃','나무','밝','파란','따뜻'] },
+  { label:'문제 2 · 블록 놀이', sub:'어떤 그림인지 보고 프롬프트를 써보세요', pic:`<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="200" fill="#FFF8F0"/><rect x="15" y="185" width="270" height="5" fill="#E0D5C5" rx="2"/><rect x="90" y="142" width="36" height="35" fill="#FF6B6B" rx="4"/><rect x="128" y="142" width="36" height="35" fill="#6B9AFF" rx="4"/><rect x="166" y="142" width="36" height="35" fill="#FFD700" rx="4"/><rect x="100" y="109" width="36" height="35" fill="#98FB98" rx="4"/><rect x="138" y="109" width="34" height="35" fill="#FF8C69" rx="4"/><rect x="110" y="78" width="36" height="33" fill="#C084FC" rx="4"/><rect x="148" y="78" width="30" height="33" fill="#60D0A0" rx="4"/><rect x="120" y="48" width="36" height="32" fill="#FF9999" rx="4"/><circle cx="42" cy="148" r="13" fill="#FDBCB4"/><rect x="35" y="161" width="14" height="20" fill="#6B9AFF" rx="2"/><line x1="35" y1="167" x2="24" y2="178" stroke="#FDBCB4" stroke-width="4" stroke-linecap="round"/><line x1="49" y1="167" x2="58" y2="178" stroke="#FDBCB4" stroke-width="4" stroke-linecap="round"/><line x1="35" y1="165" x2="20" y2="157" stroke="#FDBCB4" stroke-width="4" stroke-linecap="round"/></svg>`, answer:'실내 놀이방에서 한 어린이가 바닥에 앉아 알록달록한 블록을 높이 쌓고 있는 그림. 빨강 파랑 노랑 초록 보라 등 다양한 색깔 블록이 탑처럼 쌓여 있음.', tip:'행동("쌓고 있는", "손을 뻗어"), 장소("실내"), 색감("알록달록")을 구체적으로 쓰면 좋아요!', keywords:['블록','쌓','실내','놀이','알록달록','어린이','집중','색'] },
+  { label:'문제 3 · 가을 낙엽', sub:'어떤 그림인지 보고 프롬프트를 써보세요', pic:`<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="200" fill="#FFF3E0"/><rect y="162" width="300" height="38" fill="#C8A96E"/><rect x="140" y="82" width="16" height="82" fill="#8B6914"/><ellipse cx="148" cy="62" rx="50" ry="40" fill="#E07B39"/><ellipse cx="108" cy="74" rx="34" ry="26" fill="#CC5500"/><ellipse cx="188" cy="70" rx="28" ry="22" fill="#D4681A"/><ellipse cx="55" cy="160" rx="10" ry="6" fill="#E07B39" transform="rotate(-30 55 160)"/><ellipse cx="85" cy="166" rx="9" ry="5" fill="#CC5500" transform="rotate(20 85 166)"/><ellipse cx="198" cy="162" rx="10" ry="6" fill="#FFB347" transform="rotate(-15 198 162)"/><ellipse cx="225" cy="158" rx="8" ry="5" fill="#E07B39" transform="rotate(25 225 158)"/><circle cx="70" cy="152" r="10" fill="#FDBCB4"/><rect x="64" y="162" width="11" height="16" fill="#FF6B6B" rx="2"/><line x1="64" y1="167" x2="53" y2="176" stroke="#FDBCB4" stroke-width="3" stroke-linecap="round"/><circle cx="222" cy="154" r="10" fill="#FDBCB4"/><rect x="216" y="164" width="11" height="16" fill="#6B9AFF" rx="2"/><line x1="227" y1="167" x2="237" y2="175" stroke="#FDBCB4" stroke-width="3" stroke-linecap="round"/></svg>`, answer:'가을 공원에서 두 명의 어린이가 낙엽이 가득 떨어진 나무 아래에서 낙엽을 줍고 있는 따뜻한 색감의 일러스트. 주황 빨강 노랑 단풍잎, 큰 가을 나무.', tip:'색감(주황, 빨강, 노랑), 계절감(가을), 인물 행동(낙엽을 줍고 있는)을 함께 넣어보세요!', keywords:['가을','낙엽','단풍','공원','어린이','따뜻','주황','줍'] },
+  { label:'문제 4 · 급식 시간', sub:'어떤 그림인지 보고 프롬프트를 써보세요', pic:`<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="200" fill="#F0F8FF"/><rect x="20" y="110" width="260" height="72" fill="#DEB887" rx="4"/><rect x="20" y="104" width="260" height="10" fill="#C4A267" rx="2"/><ellipse cx="75" cy="136" rx="28" ry="18" fill="white"/><ellipse cx="75" cy="136" rx="20" ry="12" fill="#FFF9C4"/><ellipse cx="148" cy="136" rx="28" ry="18" fill="white"/><ellipse cx="148" cy="142" rx="17" ry="10" fill="#F4A460"/><ellipse cx="222" cy="136" rx="28" ry="18" fill="white"/><ellipse cx="222" cy="136" rx="17" ry="11" fill="#90EE90"/><circle cx="70" cy="80" r="12" fill="#FDBCB4"/><rect x="64" y="92" width="11" height="15" fill="#FF9966" rx="2"/><circle cx="145" cy="78" r="12" fill="#FDBCB4"/><rect x="139" y="90" width="11" height="15" fill="#66AAFF" rx="2"/><circle cx="220" cy="80" r="12" fill="#FDBCB4"/><rect x="214" y="92" width="11" height="15" fill="#AADDAA" rx="2"/><rect x="35" y="25" width="230" height="48" fill="#E8F4F8" rx="8"/><text x="150" y="46" text-anchor="middle" font-size="11" fill="#4a7a9b" font-family="sans-serif">오늘의 급식</text><text x="150" y="63" text-anchor="middle" font-size="10" fill="#5a8a9b" font-family="sans-serif">잡곡밥 · 된장찌개 · 제육볶음</text></svg>`, answer:'밝은 어린이집 식당에서 세 명의 어린이가 나란히 앉아 급식을 먹고 있는 그림. 앞에 쟁반과 밥 국 반찬이 놓여 있고 즐겁게 식사하는 모습.', tip:'배경(식당, 식판), 인물 수와 행동(나란히 앉아 먹는), 식기 묘사를 함께 쓰면 좋아요!', keywords:['급식','식당','식사','어린이','밥','쟁반','나란히','먹'] },
+  { label:'문제 5 · 낮잠 시간', sub:'어떤 그림인지 보고 프롬프트를 써보세요', pic:`<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="200" fill="#F5F0FF"/><rect x="18" y="118" width="78" height="52" fill="#B0C4DE" rx="6"/><rect x="18" y="113" width="78" height="13" fill="#8FA8C8" rx="3"/><ellipse cx="42" cy="124" rx="14" ry="11" fill="#FDBCB4"/><rect x="26" y="133" width="32" height="26" fill="#FFB3BA" rx="3"/><rect x="108" y="126" width="78" height="48" fill="#C8E6C9" rx="6"/><rect x="108" y="120" width="78" height="13" fill="#A5D6A7" rx="3"/><ellipse cx="132" cy="133" rx="14" ry="11" fill="#FDBCB4"/><rect x="118" y="143" width="32" height="24" fill="#A5D6A7" rx="3"/><rect x="198" y="120" width="78" height="50" fill="#FFE0B2" rx="6"/><rect x="198" y="115" width="78" height="12" fill="#FFCC80" rx="3"/><ellipse cx="220" cy="128" rx="14" ry="11" fill="#FDBCB4"/><rect x="204" y="138" width="32" height="26" fill="#FFCC80" rx="3"/><text x="75" y="100" text-anchor="middle" font-size="17" fill="#9B8EC4" font-family="sans-serif">z</text><text x="148" y="98" text-anchor="middle" font-size="19" fill="#9B8EC4" font-family="sans-serif">z</text><text x="218" y="92" text-anchor="middle" font-size="15" fill="#B0A0D0" font-family="sans-serif">z</text></svg>`, answer:'어린이집 낮잠 시간에 세 명의 어린이가 각자 이불을 덮고 누워 자고 있는 평화로운 그림. 파스텔 톤의 침구, 머리 위 z z z, 포근하고 아늑한 분위기.', tip:'분위기 표현(포근한, 평화로운, 아늑한)과 시각적 표현(z z z, 파스텔 톤)을 넣어보세요!', keywords:['낮잠','자','이불','어린이','포근','평화','z','파스텔'] }
+];
+
+const bQuizzes = [
+  { label:'상황 1', sub:'알림장 작성 요청', desc:'오늘 만 4세 반에서 바깥 놀이 중 한 아이가 넘어져 무릎에 작은 찰과상이 생겼어요. 보건실에서 소독 후 잘 회복했어요. 학부모에게 이 상황을 알리는 알림장이 필요해요.', hint:'담임 교사라는 역할, 만 4세 반 맥락, 알림장이라는 결과물, 학부모가 안심할 수 있는 따뜻한 문체를 넣어보세요.', answer:'나는 어린이집 만 4세 반 담임 교사야. 오늘 바깥 놀이 중 한 아이가 넘어져 무릎에 찰과상이 생겼고 보건실에서 소독 후 잘 회복했어. 이 상황을 학부모에게 알리는 알림장을 따뜻하고 간결하게 작성해줘.',
+    sixw:[{key:'who',label:'누가',name:'역할',desc:'어린이집 담임 교사',kw:['교사','담임','선생님','어린이집']},{key:'when',label:'언제',name:'시간/상황',desc:'오늘 바깥 놀이 중',kw:['오늘','놀이','바깥','활동']},{key:'where',label:'어디서',name:'장소/맥락',desc:'만 4세 반',kw:['만 4세','4세','반','어린이집']},{key:'what',label:'무엇을',name:'결과물',desc:'알림장',kw:['알림장','알림','편지']},{key:'how',label:'어떻게',name:'형식/문체',desc:'따뜻하고 간결하게',kw:['따뜻','간결','짧게','친근']},{key:'why',label:'왜',name:'목적/대상',desc:'학부모 안심',kw:['학부모','부모','안심','알리']}] },
+  { label:'상황 2', sub:'실내 활동 아이디어 요청', desc:'갑자기 비가 와서 바깥 놀이가 불가능해졌어요. 만 5세 아이들 20명을 위한 실내 창의 활동이 필요해요. 특별한 준비물 없이 바로 할 수 있으면 좋겠어요.', hint:'만 5세 담임 교사 역할, 아이 20명이라는 구체적인 수, 준비물 없이 가능한 실내 활동 조건, 몇 가지 아이디어가 필요한지를 넣어보세요.', answer:'나는 어린이집 만 5세 담임 교사야. 오늘 갑자기 비가 와서 실내 수업으로 바꿔야 해. 만 5세 아이 20명이 함께 할 수 있고 특별한 준비물이 필요 없는 창의 실내 활동 아이디어 3가지를 구체적으로 알려줘.',
+    sixw:[{key:'who',label:'누가',name:'역할',desc:'만 5세 담임 교사',kw:['교사','담임','선생님','만 5세']},{key:'when',label:'언제',name:'시간/상황',desc:'갑자기 비가 온 날',kw:['비','오늘','갑자기']},{key:'where',label:'어디서',name:'장소/맥락',desc:'실내',kw:['실내','교실','어린이집','안']},{key:'what',label:'무엇을',name:'결과물',desc:'활동 아이디어',kw:['활동','아이디어','방법','놀이']},{key:'how',label:'어떻게',name:'형식/조건',desc:'준비물 없이, 구체적으로',kw:['준비물','없이','구체적','3가지']},{key:'why',label:'왜',name:'목적/대상',desc:'20명 아이들과 함께',kw:['20명','아이','함께','같이']}] },
+  { label:'상황 3', sub:'가정통신문 작성 요청', desc:'10월 15일에 가을 소풍을 갈 예정이에요. 장소는 근처 공원이고 오전 9시 출발, 도시락 지참, 편한 복장 착용이 필요해요. 학부모에게 보낼 가정통신문을 작성해야 해요.', hint:'어린이집 교사 역할, 10월 15일 날짜, 소풍 장소와 준비물 조건, 가정통신문이라는 결과물, 친근한 문체를 넣어보세요.', answer:'나는 어린이집 교사야. 10월 15일 가을 소풍 안내 가정통신문을 작성해줘. 장소는 근처 공원이고 오전 9시 출발, 도시락 지참, 편한 복장 착용이 필요해. 학부모가 읽기 쉽도록 친근하고 명확한 문체로 써줘.',
+    sixw:[{key:'who',label:'누가',name:'역할',desc:'어린이집 교사',kw:['교사','담임','선생님','어린이집']},{key:'when',label:'언제',name:'날짜',desc:'10월 15일',kw:['10월','15일','날짜','소풍']},{key:'where',label:'어디서',name:'장소',desc:'근처 공원',kw:['공원','장소','근처','야외']},{key:'what',label:'무엇을',name:'결과물',desc:'가정통신문',kw:['가정통신문','안내문','통신문']},{key:'how',label:'어떻게',name:'문체',desc:'친근하고 명확하게',kw:['친근','명확','쉽게','간결']},{key:'why',label:'왜',name:'목적/대상',desc:'학부모에게 안내',kw:['학부모','부모','안내','알리']}] }
+];
+
+const cSituations = [
+  // 📝 알림장/가정통신문
+  { category:'📝 알림장 · 가정통신문', title:'상황 1 · 부상 알림장', desc:'만 4세 반 담임입니다. 오늘 바깥 놀이 중 한 아이가 넘어져 무릎에 찰과상을 입었고 보건실에서 소독 후 잘 회복했습니다. 학부모에게 보내는 알림장을 작성해야 합니다.' },
+  { category:'📝 알림장 · 가정통신문', title:'상황 2 · 가을 소풍 가정통신문', desc:'10월 15일 가을 소풍이 있습니다. 장소는 근처 공원, 오전 9시 출발, 도시락 지참, 편한 복장 필요합니다. 학부모에게 보낼 가정통신문을 작성해야 합니다.' },
+  { category:'📝 알림장 · 가정통신문', title:'상황 3 · 독감 유행 안내', desc:'반 내에 독감 증상 아이가 2명 발생했습니다. 감염 예방을 위해 손씻기, 마스크 착용, 발열 시 등원 자제를 안내하는 가정통신문이 필요합니다.' },
+  { category:'📝 알림장 · 가정통신문', title:'상황 4 · 크리스마스 발표회', desc:'12월 20일 오후 2시에 크리스마스 발표회가 있습니다. 각 반별 공연이 있고 학부모 관람 가능, 사진 촬영 허용, 주차 공간 협소로 대중교통 이용 권장입니다.' },
+  // 📋 활동계획 · 교육
+  { category:'📋 활동계획 · 교육', title:'상황 5 · 비 오는 날 실내 활동', desc:'갑자기 비가 와서 바깥 놀이가 불가능해졌습니다. 만 5세 아이들 20명을 위한 준비물 없는 실내 창의 활동 아이디어 3가지가 필요합니다.' },
+  { category:'📋 활동계획 · 교육', title:'상황 6 · 봄 텃밭 활동 계획', desc:'다음 달부터 텃밭 가꾸기 활동을 시작합니다. 만 3~5세 아이들이 함께 할 수 있는 씨앗 심기부터 수확까지의 월별 활동 계획안 초안이 필요합니다.' },
+  { category:'📋 활동계획 · 교육', title:'상황 7 · 감정 표현 수업 아이디어', desc:'만 4세 아이들의 감정 인식과 표현 능력을 키우는 수업을 준비 중입니다. 놀이 중심의 감정 표현 활동 아이디어 3가지와 필요한 준비물을 알려주세요.' },
+  { category:'📋 활동계획 · 교육', title:'상황 8 · 자연탐구 활동', desc:'가을 자연물(낙엽, 솔방울, 도토리)을 활용한 만 5세 대상 탐구 활동을 계획 중입니다. 과학적 사고를 키울 수 있는 창의적 활동 2가지를 제안해주세요.' },
+  // 👥 학부모 소통
+  { category:'👥 학부모 소통', title:'상황 9 · 편식 상담 멘트', desc:'한 학부모가 우리 아이가 밥을 잘 안 먹는 것 같다며 걱정합니다. 아이는 편식이 있지만 교사가 매일 다양한 시도를 하고 있습니다. 학부모를 안심시키는 상담 멘트가 필요합니다.' },
+  { category:'👥 학부모 소통', title:'상황 10 · 친구 사이 갈등 상담', desc:'두 아이 사이에 장난감 갈등이 잦아 한 학부모가 걱정하며 연락을 해왔습니다. 상황을 설명하고 가정에서도 함께 지도할 수 있도록 안내하는 답변 메시지가 필요합니다.' },
+  { category:'👥 학부모 소통', title:'상황 11 · 발달 우려 상담', desc:'만 3세 남아가 또래보다 언어 발달이 느린 편입니다. 학부모에게 전문 기관 방문을 권유해야 하는데, 상처받지 않도록 조심스럽고 따뜻하게 전달하는 상담 멘트가 필요합니다.' },
+  // 📊 행정 · 기록
+  { category:'📊 행정 · 기록', title:'상황 12 · 생활기록부 특기사항', desc:'만 3세 남아로, 사회성이 좋고 친구들과 잘 어울리지만 한글에 아직 관심이 적습니다. 신체 발달은 또래와 비슷하며 그림 그리기와 블록 놀이를 특히 좋아합니다. 발달 특기사항 2~3문장이 필요합니다.' },
+  { category:'📊 행정 · 기록', title:'상황 13 · 식단 소개 멘트', desc:'이번 주 목요일 점심 메뉴는 잡곡밥, 된장찌개, 제육볶음, 콩나물무침, 깍두기입니다. 아이들에게 식재료와 영양에 대해 흥미롭게 소개하는 짧은 멘트가 필요합니다.' },
+  { category:'📊 행정 · 기록', title:'상황 14 · 월간 교육 보고서', desc:'이번 달 만 4세 반 교육 활동 보고서를 작성해야 합니다. 주요 활동(자연관찰, 신체놀이, 언어활동), 아이들의 전반적인 발달 상황, 다음 달 계획을 포함한 간결한 보고서가 필요합니다.' },
+  // 🎨 창의 활용
+  { category:'🎨 창의 활용', title:'상황 15 · 동화 만들기', desc:'만 5세 아이들과 함께 읽을 창작 동화가 필요합니다. 주인공은 겁쟁이 토끼이고, 용기를 내서 새 친구를 사귀는 내용으로 짧고 재미있는 동화(A4 1장 분량)를 써주세요.' },
+  { category:'🎨 창의 활용', title:'상황 16 · 부모참여수업 아이디어', desc:'다음 달 부모참여수업을 준비 중입니다. 부모와 아이가 함께 할 수 있는 만들기 활동으로 재료는 신문지, 색종이, 풀, 가위만 사용합니다. 30분 이내로 완성 가능한 활동 아이디어가 필요합니다.' }
+];
+
+// ===== 상태 =====
+let userName = '';
+let currentA = 0, aScores = [], aSkipped = new Set();
+let currentB = 0, bScores = [], bSixwResults = [], bSkipped = new Set();
+let currentC = 0, cData = {};
+
+// ===== 표지 =====
+function startApp() {
+  userName = document.getElementById('userName').value.trim() || '선생님';
+  goToStage('stage_a_intro');
+}
+
+// ===== 파트A =====
+function renderA() {
+  const q = quizzes[currentA];
+  const prog = document.getElementById('aProgress');
+  prog.innerHTML = quizzes.map((_,i)=>{
+    if(aSkipped.has(i)) return `<div class="quiz-dot" style="background:var(--text3);"></div>`;
+    return `<div class="quiz-dot ${i<currentA?'done':i===currentA?'current':''}"></div>`;
+  }).join('');
+  document.getElementById('aQuizTitle').textContent = q.label;
+  document.getElementById('aQuizSub').textContent = q.sub;
+  document.getElementById('aQuizPic').innerHTML = q.pic;
+  document.getElementById('aPrompt').value = '';
+  document.getElementById('aWriteScreen').style.display = 'block';
+  document.getElementById('aResultScreen').style.display = 'none';
+}
+
+function calcSim(myP, keywords) {
+  const lower = myP.toLowerCase();
+  let matched = keywords.filter(kw=>lower.includes(kw)).length;
+  const base = Math.round((matched/keywords.length)*65);
+  const lb = Math.min(myP.length>30?18:myP.length>15?10:0,18);
+  const db = myP.length>50?12:myP.length>30?6:0;
+  return Math.min(base+lb+db+Math.floor(Math.random()*6), 95);
+}
+
+function animateSim(numEl, barEl, pct, color) {
+  numEl.style.color = color; barEl.style.background = color;
+  setTimeout(()=>{ barEl.style.width=pct+'%'; let c=0; const t=setInterval(()=>{ c+=2; if(c>=pct){c=pct;clearInterval(t);} numEl.textContent=c+'%'; },18); },200);
+}
+
+function getSimColor(pct){ return pct>=75?'#0F6E56':pct>=50?'#BA7517':'#A32D2D'; }
+function getSimComment_A(pct){ return pct>=80?'훌륭해요! 핵심 요소를 대부분 담았어요 🎉':pct>=65?'잘 쓰셨어요! 조금 더 구체적으로 쓰면 완벽해요 👍':pct>=45?'좋은 시작이에요! 색감·분위기·장소를 더 추가해보세요 💪':'더 구체적으로 써보세요. 정답 프롬프트를 참고해보세요! 😊'; }
+
+function checkAPrompt() {
+  const myP = document.getElementById('aPrompt').value.trim();
+  if(!myP){alert('프롬프트를 먼저 입력해주세요!');return;}
+  const q = quizzes[currentA];
+  const pct = calcSim(myP, q.keywords);
+  aScores.push(pct);
+  const color = getSimColor(pct);
+  document.getElementById('aMyDisplay').textContent = myP;
+  document.getElementById('aAnswerDisplay').textContent = q.answer;
+  document.getElementById('aTipBox').textContent = '💡 ' + q.tip;
+  document.getElementById('aSimNum').textContent = '0%';
+  document.getElementById('aSimComment').textContent = '';
+  document.getElementById('aWriteScreen').style.display = 'none';
+  document.getElementById('aResultScreen').style.display = 'block';
+  animateSim(document.getElementById('aSimNum'), document.getElementById('aSimBar'), pct, color);
+  setTimeout(()=>{ document.getElementById('aSimComment').textContent = getSimComment_A(pct); },1300);
+  document.getElementById('aNextBtn').textContent = currentA===quizzes.length-1 ? '파트 B로 넘어가기 →' : '다음 그림 →';
+}
+
+function retryA(){ document.getElementById('aResultScreen').style.display='none'; document.getElementById('aWriteScreen').style.display='block'; aScores.pop(); }
+function nextA(){ if(currentA<quizzes.length-1){currentA++;renderA();window.scrollTo({top:0,behavior:'smooth'});} else {goToStage('stage_b_intro');} }
+function skipA(){
+  aSkipped.add(currentA);
+  // 건너뛴 문제는 quiz-dot에 표시
+  if(currentA<quizzes.length-1){currentA++;renderA();window.scrollTo({top:0,behavior:'smooth'});}
+  else {goToStage('stage_b_intro');}
+}
+
+// ===== 파트B =====
+function renderB() {
+  const q = bQuizzes[currentB];
+  const prog = document.getElementById('bProgress');
+  prog.innerHTML = bQuizzes.map((_,i)=>{
+    if(bSkipped.has(i)) return `<div class="quiz-dot" style="background:var(--text3);"></div>`;
+    return `<div class="quiz-dot ${i<currentB?'done':i===currentB?'current':''}"></div>`;
+  }).join('');
+  document.getElementById('bQuizTitle').textContent = q.label;
+  document.getElementById('bQuizSub').textContent = q.sub;
+  document.getElementById('bSitDesc').textContent = q.desc;
+  document.getElementById('bHint').textContent = q.hint;
+  document.getElementById('bPrompt').value = '';
+  document.getElementById('bWriteScreen').style.display = 'block';
+  document.getElementById('bResultScreen').style.display = 'none';
+}
+
+function checkBPrompt() {
+  const myP = document.getElementById('bPrompt').value.trim();
+  if(!myP){alert('프롬프트를 먼저 작성해주세요!');return;}
+  const q = bQuizzes[currentB];
+  const lower = myP.toLowerCase();
+  const results = q.sixw.map(item=>({...item, pass: item.kw.some(k=>lower.includes(k))}));
+  const passCount = results.filter(r=>r.pass).length;
+  const pct = Math.round((passCount/results.length)*100);
+  bScores.push(pct);
+  bSixwResults.push({label:q.label, results});
+  const color = getSimColor(pct);
+  const prog = document.getElementById('bResultProgress');
+  if(prog) prog.innerHTML = bQuizzes.map((_,i)=>`<div class="quiz-dot ${i<currentB?'done':i===currentB?'current':''}"></div>`).join('');
+  document.getElementById('bSimNum').textContent='0%';
+  document.getElementById('bSimComment').textContent='';
+  document.getElementById('bSixwGrid').innerHTML = results.map(r=>`
+    <div class="sixw-item ${r.pass?'pass':'fail'}">
+      <span class="sixw-icon">${r.pass?'✅':'❌'}</span>
+      <div class="sixw-label">${r.label}</div>
+      <div class="sixw-name">${r.name}</div>
+      <div class="sixw-desc">${r.desc}</div>
+    </div>`).join('');
+  const missing = results.filter(r=>!r.pass);
+  if(missing.length>0){
+    document.getElementById('bMissingBox').style.display='block';
+    document.getElementById('bMissingText').textContent = `"${missing.map(m=>m.label+'('+m.name+')').join(', ')}" 항목을 추가하면 AI가 더 정확하게 답해줄 거예요!`;
+  } else { document.getElementById('bMissingBox').style.display='none'; }
+  document.getElementById('bMyDisplay').textContent=myP;
+  document.getElementById('bAnswerDisplay').textContent=q.answer;
+  document.getElementById('bWriteScreen').style.display='none';
+  document.getElementById('bResultScreen').style.display='block';
+  animateSim(document.getElementById('bSimNum'), document.getElementById('bSimBar'), pct, color);
+  setTimeout(()=>{
+    const cm = pct===100?'완벽해요! 육하원칙을 모두 갖췄어요 🎉':pct>=83?'거의 다 왔어요! 한두 가지만 더 추가해보세요 👍':pct>=67?'절반 이상 맞췄어요! 누락 항목을 확인해보세요 💪':'육하원칙을 더 채워보세요. 역할과 결과물은 꼭 필요해요! 😊';
+    document.getElementById('bSimComment').textContent=cm;
+  },1300);
+  document.getElementById('bNextBtn').textContent = currentB===bQuizzes.length-1?'3단계로 넘어가기 →':'다음 상황 →';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function retryB(){ document.getElementById('bResultScreen').style.display='none'; document.getElementById('bWriteScreen').style.display='block'; bScores.pop(); bSixwResults.pop(); }
+function nextB(){ if(currentB<bQuizzes.length-1){currentB++;renderB();window.scrollTo({top:0,behavior:'smooth'});} else {goToStage('stage_c_intro');} }
+function skipB(){
+  bSkipped.add(currentB);
+  if(currentB<bQuizzes.length-1){currentB++;renderB();window.scrollTo({top:0,behavior:'smooth'});}
+  else {goToStage('stage_c_intro');}
+}
+
+// ===== 3단계 =====
+function renderC() {
+  const s = cSituations[currentC];
+  document.getElementById('cTitle').textContent = s.title;
+  document.getElementById('cDesc').textContent = s.desc;
+  document.getElementById('cCounter').textContent = `${currentC+1} / ${cSituations.length}`;
+  document.getElementById('prevCBtn').disabled = currentC===0;
+  document.getElementById('nextCBtn').disabled = currentC===cSituations.length-1;
+  // 카테고리 태그
+  const catEl = document.getElementById('cCategory');
+  if(catEl) catEl.textContent = s.category;
+  const prog = document.getElementById('cProgress');
+  prog.innerHTML = cSituations.map((_,i)=>`<div class="quiz-dot ${i<currentC?'done':i===currentC?'current':''}"></div>`).join('');
+  const saved = cData[currentC]||{};
+  document.getElementById('cPrompt').value = saved.prompt||'';
+  document.getElementById('res_gpt').value = saved.gpt||'';
+  document.getElementById('res_claude').value = saved.claude||'';
+  document.getElementById('res_gemini').value = saved.gemini||'';
+}
+
+function saveC(){ cData[currentC]={prompt:document.getElementById('cPrompt').value,gpt:document.getElementById('res_gpt').value,claude:document.getElementById('res_claude').value,gemini:document.getElementById('res_gemini').value}; }
+function prevC(){ saveC(); if(currentC>0){currentC--;renderC();} }
+function nextC(){ saveC(); if(currentC<cSituations.length-1){currentC++;renderC();} }
+
+function copyPrompt() {
+  const txt = document.getElementById('cPrompt').value.trim();
+  if(!txt){alert('먼저 프롬프트를 작성해주세요!');return;}
+  navigator.clipboard.writeText(txt).then(()=>{
+    const toast = document.getElementById('copiedToast');
+    toast.classList.add('show');
+    setTimeout(()=>toast.classList.remove('show'),2500);
+  }).catch(()=>{
+    const ta = document.createElement('textarea');
+    ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    const toast=document.getElementById('copiedToast'); toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),2500);
+  });
+}
+
+function finishC(){ saveC(); goToStage('stage_finish_intro'); }
+
+// ===== 마무리 =====
+function setupFinish() {
+  document.getElementById('finishGreeting').textContent = `${userName}님의 오늘 실습 결과`;
+  document.getElementById('finishEndMsg').textContent = `${userName}님, 오늘 실습 정말 수고하셨어요!`;
+
+  const avgA = aScores.length ? Math.round(aScores.reduce((a,b)=>a+b,0)/aScores.length) : null;
+  const avgB = bScores.length ? Math.round(bScores.reduce((a,b)=>a+b,0)/bScores.length) : null;
+  const scores = [avgA, avgB].filter(s=>s!==null);
+  const overall = scores.length ? Math.round(scores.reduce((a,b)=>a+b,0)/scores.length) : 0;
+
+  const skipNoteA = aSkipped.size > 0 ? `<div style="font-size:11px;color:var(--text3);margin-top:4px;">${aSkipped.size}문제 건너뜀</div>` : '';
+  const skipNoteB = bSkipped.size > 0 ? `<div style="font-size:11px;color:var(--text3);margin-top:4px;">${bSkipped.size}문제 건너뜀</div>` : '';
+
+  document.getElementById('scoreRow').innerHTML = `
+    <div class="score-cell">
+      <div class="score-cell-num" style="color:${avgA!==null?getSimColor(avgA):'var(--text3)'}">${avgA!==null?avgA+'%':'—'}</div>
+      <div class="score-cell-label">파트A 평균<br>그림 프롬프트</div>${skipNoteA}
+    </div>
+    <div class="score-cell">
+      <div class="score-cell-num" style="color:${avgB!==null?getSimColor(avgB):'var(--text3)'}">${avgB!==null?avgB+'%':'—'}</div>
+      <div class="score-cell-label">파트B 평균<br>육하원칙 완성도</div>${skipNoteB}
+    </div>
+    <div class="score-cell">
+      <div class="score-cell-num" style="color:${getSimColor(overall)}">${overall}%</div>
+      <div class="score-cell-label">종합 점수<br><span style="font-size:10px;color:var(--text3);">응한 문제 기준</span></div>
+    </div>`;
+
+  generateFeedback(avgA, avgB, overall);
+}
+
+function generateFeedback(avgA, avgB, overall) {
+  const missing = bSixwResults.flatMap(r=>r.results.filter(x=>!x.pass).map(x=>x.name));
+  const freq = {};
+  missing.forEach(m=>{ freq[m]=(freq[m]||0)+1; });
+  const topMissing = Object.entries(freq).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+
+  const attemptedA = quizzes.length - aSkipped.size;
+  const attemptedB = bQuizzes.length - bSkipped.size;
+  const totalSkipped = aSkipped.size + bSkipped.size;
+
+  let good='', improve='', next='';
+
+  if(overall>=80){ good=`전반적으로 프롬프트를 잘 작성하셨어요. 구체적인 묘사와 맥락 제공이 훌륭했어요.`; }
+  else if(overall>=60){ good=`기본적인 프롬프트 구조를 잘 이해하고 계세요. 핵심 내용을 잘 전달하셨어요.`; }
+  else if(aScores.length===0 && bScores.length===0){ good=`오늘은 관찰 위주로 참여하셨군요. 다음 시간에 직접 써보시면 더 빠르게 익혀지실 거예요.`; }
+  else { good=`처음 도전하셨는데 잘 시도하셨어요. 오늘 배운 내용을 바탕으로 조금씩 발전할 수 있어요.`; }
+
+  if(avgA!==null && avgA<60){ improve+='그림 프롬프트에서는 색감, 분위기, 인물 수 같은 구체적인 묘사를 더 넣어보세요. '; }
+  if(avgB!==null && avgB<70 && topMissing.length>0){ improve+=`육하원칙에서 "${topMissing.slice(0,2).join('", "')}" 항목이 자주 빠졌어요. 의식적으로 추가해보세요.`; }
+  if(totalSkipped>0){ improve+=(improve?' ':'')+`${totalSkipped}개 문제를 건너뛰셨어요. 시간이 되면 다시 도전해보세요!`; }
+  if(!improve){ improve='전체적으로 균형 잡힌 프롬프트를 작성하셨어요. 더 다양한 상황에서 연습해보세요!'; }
+
+  if(topMissing.length>0){ next=`다음 시간에는 "${topMissing[0]}" 항목을 반드시 포함하는 연습을 해보세요. 프롬프트 맨 앞에 "나는 [역할]야. [상황]. [결과물]을 [방식]으로 작성해줘." 형태로 시작해보면 좋아요.`; }
+  else if(aScores.length>0){ next='육하원칙은 잘 활용하고 계세요! 다음에는 더 구체적인 형식(문체, 길이, 대상)을 지정하는 연습을 해보세요.'; }
+  else { next='다음 시간에는 파트A나 파트B 중 하나라도 직접 써보는 것을 목표로 해보세요!'; }
+
+  document.getElementById('fbGood').textContent = good;
+  document.getElementById('fbImprove').textContent = improve;
+  document.getElementById('fbNext').textContent = next;
+  document.getElementById('feedbackLoading').style.display='none';
+  document.getElementById('feedbackResult').style.display='block';
+}
+
+async function sendEmail() {
+  const email = document.getElementById('teacherEmail').value.trim();
+  if(!email){alert('이메일 주소를 입력해주세요.');return;}
+  const bestAI = document.querySelector('input[name="bestAI"]:checked');
+  const memo = document.getElementById('myMemo').value;
+  const avgA = aScores.length ? Math.round(aScores.reduce((a,b)=>a+b,0)/aScores.length) : null;
+  const avgB = bScores.length ? Math.round(bScores.reduce((a,b)=>a+b,0)/bScores.length) : null;
+  const scores = [avgA,avgB].filter(s=>s!==null);
+  const overall = scores.length ? Math.round(scores.reduce((a,b)=>a+b,0)/scores.length) : 0;
+
+  const statusEl = document.getElementById('emailStatus');
+  statusEl.style.display='block';
+  statusEl.style.color='var(--text3)';
+  statusEl.textContent='전송 중...';
+
+  const subject = encodeURIComponent(`[AI 프롬프트 실습] ${userName}님의 실습 결과`);
+  const body = encodeURIComponent(
+`이름: ${userName}
+날짜: ${new Date().toLocaleDateString('ko-KR')}
+
+=== 실습 점수 (응한 문제 기준) ===
+파트A (그림 프롬프트): ${avgA!==null?avgA+'%':'미응시'} ${aSkipped.size>0?`(${aSkipped.size}문제 건너뜀)`:''}
+파트B (육하원칙): ${avgB!==null?avgB+'%':'미응시'} ${bSkipped.size>0?`(${bSkipped.size}문제 건너뜀)`:''}
+종합 점수: ${overall}%
+
+=== 개인 피드백 ===
+잘한 점: ${document.getElementById('fbGood').textContent}
+개선할 점: ${document.getElementById('fbImprove').textContent}
+다음 시간 포인트: ${document.getElementById('fbNext').textContent}
+
+=== 자기 평가 ===
+가장 잘 맞는 AI: ${bestAI ? bestAI.value : '미선택'}
+오늘 느낀 점: ${memo || '(미작성)'}
+
+=== 파트B 육하원칙 상세 ===
+${bSixwResults.length>0?bSixwResults.map(r=>`${r.label}: ${r.results.map(x=>(x.pass?'✅':'❌')+x.label).join(' ')}`).join('\n'):'(응시한 문제 없음)'}
+${bSkipped.size>0?`건너뛴 상황: ${[...bSkipped].map(i=>`상황${i+1}`).join(', ')}`:''}
+`);
+
+  window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+  setTimeout(()=>{
+    statusEl.style.color='var(--green)';
+    statusEl.textContent='✓ 메일 앱이 열렸어요. 전송 버튼을 눌러 완료하세요!';
+  }, 1000);
+}
+
+// ===== 단계 이동 =====
+const stageOrder = ['stage_cover','stage_a_intro','stage_a_quiz','stage_b_intro','stage_b_quiz','stage_c_intro','stage_c_main','stage_finish_intro','stage_finish'];
+
+function goToStage(id) {
+  document.querySelectorAll('.stage').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='stage_a_quiz') renderA();
+  if(id==='stage_b_quiz') renderB();
+  if(id==='stage_c_main') renderC();
+  if(id==='stage_finish') setupFinish();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// 초기화
+renderA(); renderB(); renderC();
+</script>
+</body>
+</html>
